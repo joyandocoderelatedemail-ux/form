@@ -1,7 +1,15 @@
 // Tiny Redis (Upstash REST) helper — no npm packages needed.
 // Vercel → Storage → "Upstash for Redis" injects these env vars automatically.
-const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+// Accepts any prefix Vercel adds (KV_, STORAGE_, UPSTASH_REDIS_, …).
+const findEnv = (suffixes) => {
+  for (const s of suffixes) {
+    const k = Object.keys(process.env).find((key) => key.endsWith(s) && !key.includes("READ_ONLY") && process.env[key]);
+    if (k) return process.env[k];
+  }
+  return "";
+};
+const URL_ = findEnv(["KV_REST_API_URL", "REDIS_REST_URL", "REST_API_URL"]);
+const TOKEN = findEnv(["KV_REST_API_TOKEN", "REDIS_REST_TOKEN", "REST_API_TOKEN"]);
 const KEY = "iq_survey:responses";
 
 const configured = () => Boolean(URL_ && TOKEN);
