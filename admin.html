@@ -55,22 +55,10 @@ td.iq{font-weight:800;color:var(--accent)}
 </head>
 <body>
 
-<section id="login">
-  <form class="box" id="login-form">
-    <div class="logo">IQ</div>
-    <h1>Admin panel</h1>
-    <p class="sub">Enter the admin password to view responses</p>
-    <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
-    <button class="btn" type="submit">Sign in</button>
-    <p class="err" id="login-err"></p>
-  </form>
-</section>
-
-<section id="dash" class="hidden">
+<section id="dash">
   <div class="top">
     <h1>IQ Survey · Responses</h1>
-    <button class="btn ghost" id="refresh">↻</button>
-    <button class="btn ghost" id="logout">Log out</button>
+    <button class="btn ghost" id="refresh">↻ Refresh</button>
   </div>
   <div class="wrap">
     <div class="stats">
@@ -92,16 +80,12 @@ td.iq{font-weight:800;color:var(--accent)}
 
 <script>
 const $ = (id) => document.getElementById(id);
-let password = "", data = [];
-const store = {
-  get(){ try { return sessionStorage.getItem("iq_admin") || ""; } catch { return ""; } },
-  set(v){ try { v ? sessionStorage.setItem("iq_admin", v) : sessionStorage.removeItem("iq_admin"); } catch {} },
-};
+let data = [];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const fmt = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }); };
 
 async function api(method = "GET", query = "") {
-  const r = await fetch("/api/responses" + query, { method, headers: { Authorization: "Bearer " + password } });
+  const r = await fetch("/api/responses" + query, { method });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.error || "Request failed"); e.status = r.status; throw e; }
   return j;
@@ -113,7 +97,6 @@ async function load() {
     data = (await api()).responses;
     render();
   } catch (e) {
-    if (e.status === 401) return logout("Wrong password.");
     $("msg").textContent = e.message;
   }
 }
@@ -162,28 +145,7 @@ $("csv").onclick = () => {
 
 $("search").addEventListener("input", render);
 $("refresh").onclick = load;
-$("logout").onclick = () => logout("");
-
-function logout(msg) {
-  password = ""; store.set("");
-  $("dash").classList.add("hidden"); $("login").classList.remove("hidden");
-  $("login-err").textContent = msg || ""; $("pw").value = "";
-}
-
-$("login-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  password = $("pw").value; $("login-err").textContent = "Checking…";
-  try {
-    data = (await api()).responses;
-    store.set(password);
-    $("login").classList.add("hidden"); $("dash").classList.remove("hidden"); $("login-err").textContent = "";
-    render();
-  } catch (err) { $("login-err").textContent = err.message; password = ""; }
-});
-
-// auto sign-in for this browser tab
-password = store.get();
-if (password) { $("login").classList.add("hidden"); $("dash").classList.remove("hidden"); load(); }
+load();
 </script>
 </body>
 </html>
