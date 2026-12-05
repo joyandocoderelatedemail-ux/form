@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>IQ Survey</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="card">
+  <header>
+    <div class="logo">IQ</div>
+    <h1>IQ Survey</h1>
+    <p class="sub">10 quick questions · about 5 minutes</p>
+    <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+  </header>
+
+  <!-- Step 1: details -->
+  <section id="step-info" class="step active">
+    <h2>Your details</h2>
+    <form id="info-form" novalidate>
+      <label for="firstName">Name</label>
+      <input id="firstName" name="firstName" autocomplete="given-name" placeholder="Juan" required>
+      <small class="err" data-for="firstName"></small>
+
+      <label for="lastName">Last name</label>
+      <input id="lastName" name="lastName" autocomplete="family-name" placeholder="Dela Cruz" required>
+      <small class="err" data-for="lastName"></small>
+
+      <label for="email">Gmail</label>
+      <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="yourname@gmail.com" required>
+      <small class="err" data-for="email"></small>
+
+      <button type="submit" class="btn">Start the survey →</button>
+    </form>
+  </section>
+
+  <!-- Step 2: questions -->
+  <section id="step-quiz" class="step">
+    <p class="qcount" id="qcount"></p>
+    <h2 id="qtext"></h2>
+    <div id="options" class="options"></div>
+    <div class="nav">
+      <button class="btn ghost" id="prev">← Back</button>
+      <button class="btn" id="next" disabled>Next →</button>
+    </div>
+  </section>
+
+  <!-- Step 3: result -->
+  <section id="step-result" class="step">
+    <h2>Thank you, <span id="r-name"></span>!</h2>
+    <div class="score">
+      <div class="big" id="r-iq">—</div>
+      <div>Estimated IQ score</div>
+    </div>
+    <p id="r-detail" class="sub"></p>
+    <p id="r-status" class="status"></p>
+    <p class="note">This is a short, informal survey for fun — not a clinical IQ test.</p>
+    <button class="btn ghost" id="restart">Take it again</button>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
