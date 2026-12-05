@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f172a">
+<title>IQ Survey · Admin</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--accent:#4f46e5;--accent2:#7c3aed;--err:#dc2626}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100dvh}
+.hidden{display:none!important}
+/* login */
+#login{min-height:100dvh;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 20% 0%,#312e81,#0f172a 60%)}
+.box{width:100%;max-width:380px;background:#fff;border-radius:20px;padding:28px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center}
+.logo{width:52px;height:52px;margin:0 auto 10px;border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:800;font-size:20px;display:grid;place-items:center}
+h1{font-size:1.35rem}
+.sub{color:var(--muted);font-size:.9rem;margin-top:4px}
+input{width:100%;font-size:16px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;outline:none;background:#fff}
+input:focus{border-color:var(--accent)}
+.btn{padding:13px 16px;font-size:.95rem;font-weight:700;border:0;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.box input{margin-top:18px}.box .btn{width:100%;margin-top:12px}
+.err{color:var(--err);font-size:.85rem;min-height:1.2em;margin-top:10px}
+/* dashboard */
+.top{position:sticky;top:0;z-index:5;background:#0f172a;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px}
+.top h1{font-size:1.05rem;flex:1}
+.top .btn{padding:9px 12px;font-size:.85rem}
+.top .ghost{background:transparent;color:#fff;border-color:#334155}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:#fff;border-radius:14px;padding:14px;border:1px solid var(--line)}
+.stat b{display:block;font-size:1.5rem;color:var(--accent)}
+.stat span{font-size:.78rem;color:var(--muted)}
+.tools{display:flex;gap:10px;margin-bottom:14px}
+.tools input{flex:1}
+.msg{text-align:center;color:var(--muted);padding:40px 10px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);font-size:.9rem}
+th{background:#f8fafc;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+td.iq{font-weight:800;color:var(--accent)}
+.del{background:none;border:0;color:var(--err);cursor:pointer;font-size:.85rem;padding:4px}
+/* mobile: rows become cards */
+@media (max-width:700px){
+  thead{display:none}
+  table,tbody,tr,td{display:block;width:100%}
+  table{background:none;border:0}
+  tr{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:10px;padding:6px 4px}
+  td{border:0;padding:6px 12px;display:flex;justify-content:space-between;gap:12px}
+  td::before{content:attr(data-label);color:var(--muted);font-size:.8rem}
+  .stat b{font-size:1.25rem}
+}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <form class="box" id="login-form">
+    <div class="logo">IQ</div>
+    <h1>Admin panel</h1>
+    <p class="sub">Enter the admin password to view responses</p>
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button class="btn" type="submit">Sign in</button>
+    <p class="err" id="login-err"></p>
+  </form>
+</section>
+
+<section id="dash" class="hidden">
+  <div class="top">
+    <h1>IQ Survey · Responses</h1>
+    <button class="btn ghost" id="refresh">↻</button>
+    <button class="btn ghost" id="logout">Log out</button>
+  </div>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><b id="s-total">0</b><span>Responses</span></div>
+      <div class="stat"><b id="s-avg">—</b><span>Average IQ</span></div>
+      <div class="stat"><b id="s-top">—</b><span>Highest IQ</span></div>
+    </div>
+    <div class="tools">
+      <input id="search" type="search" placeholder="Search name or Gmail…">
+      <button class="btn" id="csv">Export CSV</button>
+    </div>
+    <p class="msg" id="msg">Loading…</p>
+    <table id="tbl" class="hidden">
+      <thead><tr><th>Date</th><th>Name</th><th>Last name</th><th>Gmail</th><th>Correct</th><th>IQ</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</section>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let password = "", data = [];
+const store = {
+  get(){ try { return sessionStorage.getItem("iq_admin") || ""; } catch { return ""; } },
+  set(v){ try { v ? sessionStorage.setItem("iq_admin", v) : sessionStorage.removeItem("iq_admin"); } catch {} },
+};
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const fmt = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" }); };
+
+async function api(method = "GET", query = "") {
+  const r = await fetch("/api/responses" + query, { method, headers: { Authorization: "Bearer " + password } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || "Request failed"); e.status = r.status; throw e; }
+  return j;
+}
+
+async function load() {
+  $("msg").textContent = "Loading…"; $("msg").classList.remove("hidden"); $("tbl").classList.add("hidden");
+  try {
+    data = (await api()).responses;
+    render();
+  } catch (e) {
+    if (e.status === 401) return logout("Wrong password.");
+    $("msg").textContent = e.message;
+  }
+}
+
+function render() {
+  const q = $("search").value.trim().toLowerCase();
+  const list = data.filter((r) => !q || `${r.firstName} ${r.lastName} ${r.email}`.toLowerCase().includes(q));
+  $("s-total").textContent = data.length;
+  $("s-avg").textContent = data.length ? Math.round(data.reduce((n, r) => n + (r.iq || 0), 0) / data.length) : "—";
+  $("s-top").textContent = data.length ? Math.max(...data.map((r) => r.iq || 0)) : "—";
+  if (!list.length) {
+    $("tbl").classList.add("hidden"); $("msg").classList.remove("hidden");
+    $("msg").textContent = data.length ? "No matches." : "No responses yet.";
+    return;
+  }
+  $("msg").classList.add("hidden"); $("tbl").classList.remove("hidden");
+  $("rows").innerHTML = list.map((r) => `<tr>
+    <td data-label="Date">${esc(fmt(r.timestamp))}</td>
+    <td data-label="Name">${esc(r.firstName)}</td>
+    <td data-label="Last name">${esc(r.lastName)}</td>
+    <td data-label="Gmail">${esc(r.email)}</td>
+    <td data-label="Correct">${esc(r.correct)}/10</td>
+    <td data-label="IQ" class="iq">${esc(r.iq)}</td>
+    <td data-label="">${r.id ? `<button class="del" data-id="${esc(r.id)}">Delete</button>` : ""}</td>
+  </tr>`).join("");
+}
+
+$("rows").addEventListener("click", async (e) => {
+  const id = e.target.dataset && e.target.dataset.id;
+  if (!id) return;
+  e.target.textContent = "Deleting…"; e.target.disabled = true;
+  try { await api("DELETE", "?id=" + encodeURIComponent(id)); data = data.filter((r) => r.id !== id); render(); }
+  catch (err) { e.target.textContent = "Failed"; }
+});
+
+$("csv").onclick = () => {
+  const head = ["Date","Name","Last name","Gmail","Correct","IQ","Answers"];
+  const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [head.map(cell).join(",")].concat(data.map((r) =>
+    [r.timestamp, r.firstName, r.lastName, r.email, r.correct, r.iq, r.answers].map(cell).join(",")));
+  const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "iq-survey-responses.csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+$("search").addEventListener("input", render);
+$("refresh").onclick = load;
+$("logout").onclick = () => logout("");
+
+function logout(msg) {
+  password = ""; store.set("");
+  $("dash").classList.add("hidden"); $("login").classList.remove("hidden");
+  $("login-err").textContent = msg || ""; $("pw").value = "";
+}
+
+$("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  password = $("pw").value; $("login-err").textContent = "Checking…";
+  try {
+    data = (await api()).responses;
+    store.set(password);
+    $("login").classList.add("hidden"); $("dash").classList.remove("hidden"); $("login-err").textContent = "";
+    render();
+  } catch (err) { $("login-err").textContent = err.message; password = ""; }
+});
+
+// auto sign-in for this browser tab
+password = store.get();
+if (password) { $("login").classList.add("hidden"); $("dash").classList.remove("hidden"); load(); }
+</script>
+</body>
+</html>

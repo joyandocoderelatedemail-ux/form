@@ -7,6 +7,14 @@ Mobile-friendly IQ survey. Collects **name, last name and Gmail** (validated in 
 2. Framework preset: **Other**. No build command needed.
 3. Click **Deploy**.
 
+## Admin panel (`/admin`)
+1. Vercel → your project → **Storage** → **Create Database** → **Upstash for Redis** (free) → connect it to this project.
+2. Vercel → **Settings → Environment Variables** → add `ADMIN_PASSWORD` (your own strong password).
+3. **Deployments → Redeploy**.
+4. Open `https://YOUR-SITE.vercel.app/admin` and sign in.
+
+You can search, delete and export all responses to CSV (opens in Excel).
+
 ## Saving responses to Google Sheets (optional)
 Without setup, responses appear in **Vercel → Project → Logs** (`SURVEY_RESPONSE`).
 To save them to a sheet:

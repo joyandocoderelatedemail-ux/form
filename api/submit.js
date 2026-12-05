@@ -1,5 +1,7 @@
 // Vercel serverless function: validates the submission again on the server,
 // then forwards it to a Google Sheet (via Apps Script webhook) if configured.
+const crypto = require("crypto");
+const db = require("./_db");
 const GMAIL_RE = /^[a-z0-9](?:[a-z0-9.]{4,28}[a-z0-9])@gmail\.com$/i;
 const NAME_RE = /^[\p{L}][\p{L} .'-]{0,49}$/u;
 
@@ -27,6 +29,17 @@ module.exports = async (req, res) => {
     answers: Array.isArray(answers) ? answers.join(",") : "",
   };
 
+  record.id = crypto.randomUUID();
+  console.log("SURVEY_RESPONSE", JSON.stringify(record)); // visible in Vercel → Logs
+
+  if (db.configured()) {
+    try { await db.addResponse(record); }
+    catch (e) {
+      console.error("DB save failed:", e);
+      return res.status(502).json({ error: "Storage unavailable, please try again." });
+    }
+  }
+
   const hook = process.env.SHEET_WEBHOOK_URL;
   if (hook) {
     try {
@@ -41,8 +54,6 @@ module.exports = async (req, res) => {
       console.error("Sheet save failed:", e);
       return res.status(502).json({ error: "Storage unavailable, please try again." });
     }
-  } else {
-    console.log("SURVEY_RESPONSE", JSON.stringify(record)); // visible in Vercel → Logs
   }
   return res.status(200).json({ ok: true });
 };
